@@ -49,6 +49,10 @@ qt_add_executable(utsure_encoder_app WIN32
 
 set_target_properties(utsure_encoder_app PROPERTIES AUTORCC ON)
 
+if(WIN32 AND UTSURE_REQUIRE_STATIC_QT)
+    qt_import_plugins(utsure_encoder_app INCLUDE Qt6::QWindowsIntegrationPlugin Qt6::QOffscreenIntegrationPlugin)
+endif()
+
 target_link_libraries(utsure_encoder_app
     PRIVATE
         Qt6::Multimedia

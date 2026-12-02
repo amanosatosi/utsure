@@ -15,6 +15,8 @@ cmake_build_type="${UTSURE_CMAKE_BUILD_TYPE:-Debug}"
 build_dir="${UTSURE_BUILD_DIR:-build}"
 build_app="${UTSURE_BUILD_APP:-ON}"
 run_app_smoke_test="${UTSURE_RUN_APP_SMOKE_TEST:-${build_app}}"
+qt_prefix="${UTSURE_QT_PREFIX:-${msys2_prefix}}"
+static_qt="${UTSURE_STATIC_QT:-OFF}"
 
 cmake_extra_args=()
 if [[ -n "${UTSURE_CMAKE_EXTRA_ARGS:-}" ]]; then
@@ -36,7 +38,9 @@ export PKG_CONFIG_PATH="${ffmpeg_pcdir}:${ffms2_pcdir}:${libassmod_pcdir}${PKG_C
 
 cmake -S . -B "${build_dir}" -G Ninja \
   -DCMAKE_BUILD_TYPE="${cmake_build_type}" \
-  -DCMAKE_PREFIX_PATH="${msys2_prefix}" \
+  -DCMAKE_PREFIX_PATH="${qt_prefix};${msys2_prefix}" \
+  -DQt6_DIR="${qt_prefix}/lib/cmake/Qt6" \
+  -DUTSURE_REQUIRE_STATIC_QT="${static_qt}" \
   -DUTSURE_BUILD_APP="${build_app}" \
   -DUTSURE_LIBASSMOD_REF="${UTSURE_LIBASSMOD_REF:-mangetsu}" \
   -DUTSURE_ENABLE_DEPENDENCY_AUDIT=ON \
@@ -128,7 +132,11 @@ ctest --test-dir "${build_dir}" --print-labels
 ctest --test-dir "${build_dir}" --output-on-failure "${ctest_args[@]}"
 
 if [[ "${build_app}" == "ON" && "${run_app_smoke_test}" == "ON" ]]; then
-  export QT_PLUGIN_PATH="${msys2_prefix}/share/qt6/plugins"
+  if [[ "${static_qt}" == "ON" ]]; then
+    export QT_PLUGIN_PATH=""
+  else
+    export QT_PLUGIN_PATH="${msys2_prefix}/share/qt6/plugins"
+  fi
   export QT_QPA_PLATFORM="offscreen"
 
   "./${build_dir}/src/app/utsure.exe" --dump-window-structure --smoke-test

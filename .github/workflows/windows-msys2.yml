@@ -47,7 +47,9 @@ jobs:
       UTSURE_WINDOWS_MANGETSU_DLL: "1"
       UTSURE_LIBASSMOD_ALIGNED_ALLOCATION_DEBUG: "1"
       UTSURE_PORTABLE_BUNDLE_NAME: encoder-windows-x64-portable
-      UTSURE_STARTUP_BASELINE: c54141802f67844de0e7ded3682fbf7adb8585fa
+      UTSURE_STARTUP_BASELINE: cc9e4adab973c37e4bd361f52ee9342f599c60e4
+      UTSURE_STATIC_QT: 'ON'
+      UTSURE_QT_VERSION: '6.12.1'
 
     defaults:
       run:
@@ -89,6 +91,12 @@ jobs:
             mingw-w64-ucrt-x86_64-qt6-base
             mingw-w64-ucrt-x86_64-qt6-multimedia
             mingw-w64-ucrt-x86_64-qt6-svg
+            mingw-w64-ucrt-x86_64-python
+            mingw-w64-ucrt-x86_64-libpng
+            mingw-w64-ucrt-x86_64-libjpeg-turbo
+            mingw-w64-ucrt-x86_64-pcre2
+            mingw-w64-ucrt-x86_64-vulkan-headers
+            xz
             mingw-w64-ucrt-x86_64-x265
             mingw-w64-ucrt-x86_64-zlib
             curl
@@ -120,6 +128,19 @@ jobs:
       - name: Build FFMS2
         run: ./scripts/ci/windows-msys2-build-ffms2.sh
 
+      - name: Build static Qt from pinned source
+        run: |
+          ./scripts/ci/windows-msys2-build-static-qt.sh
+          echo "UTSURE_QT_PREFIX=$(cygpath -m "$PWD/.deps/qt-static/prefix")" >> "$GITHUB_ENV"
+          echo "UTSURE_QT_SOURCE_ROOT=$(cygpath -m "$PWD/.deps/qt-static/source")" >> "$GITHUB_ENV"
+
+      - name: Upload corresponding static Qt and application source
+        uses: actions/upload-artifact@v6
+        with:
+          name: utsure-static-qt-corresponding-source
+          path: artifacts/static-qt-source/
+          if-no-files-found: error
+
       - name: Audit dependencies
         run: ./scripts/ci/windows-msys2-dependency-audit.sh
 
@@ -150,8 +171,8 @@ jobs:
           mkdir -p artifacts/baseline-source/scripts/ci
           git fetch --depth=1 origin "${UTSURE_STARTUP_BASELINE}"
           git archive "${UTSURE_STARTUP_BASELINE}" | tar -x -C artifacts/baseline-source
-          cp scripts/ci/windows-msys2-build.sh artifacts/baseline-source/scripts/ci/
-          cp src/app/startup_profile.cpp src/app/startup_profile.hpp artifacts/baseline-source/src/app/
+          export UTSURE_STATIC_QT=OFF
+          unset UTSURE_QT_PREFIX UTSURE_QT_SOURCE_ROOT
           export UTSURE_THIRD_PARTY_ROOT="$PWD/.deps"
           export UTSURE_ARTIFACT_ROOT="$PWD/artifacts/baseline-package"
           cd artifacts/baseline-source

@@ -4,6 +4,8 @@ This file is the living execution plan for the repository. Update it when a mile
 
 ## Current status
 
+- [ ] M58 Static Qt startup experiment: build Qt Widgets, Multimedia and SVG into the Windows executable, retain the existing shared media stack, verify native/offscreen launches and compare against the unmodified master on the same runner. Preserve corresponding Qt/application source and rebuild instructions. CI and client cold startup/audio validation pending.
+
 - [x] M57 Optimize startup and first import and publish the paired Windows benchmark. Client cold and ETW measurements remain open.
 
 ### M57 Desktop startup and first import
