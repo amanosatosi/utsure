@@ -42,6 +42,8 @@
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QFormLayout>
+#include <QFontMetrics>
+#include <QLinearGradient>
 #include <QFutureWatcher>
 #include <QFrame>
 #include <QGridLayout>
@@ -79,6 +81,8 @@
 #include <QSplitter>
 #include <QSizePolicy>
 #include <QStyle>
+#include <QStyledItemDelegate>
+#include <QStyleOptionViewItem>
 #include <QTabWidget>
 #include <QTableWidget>
 #include <QTableWidgetItem>
@@ -561,6 +565,77 @@ QColor status_color_for_state(const MainWindow::UiJobState state) {
 QBrush foreground_for_state(const MainWindow::UiJobState state) {
     return QBrush(status_color_for_state(state));
 }
+
+// Keep the completion state independent from the selection stylesheet. Use
+// a dedicated role rather than inspecting the translated status text.
+constexpr int kQueueJobStateRole = Qt::UserRole + 1;
+constexpr int kQueueStatusColumn = 2;
+
+class QueueSelectionDelegate final : public QStyledItemDelegate {
+public:
+    explicit QueueSelectionDelegate(QTableWidget *table)
+        : QStyledItemDelegate(table), table_(table) {}
+
+    void paint(QPainter *painter, const QStyleOptionViewItem &option,
+               const QModelIndex &index) const override {
+        const bool completed =
+            index.siblingAtColumn(kQueueStatusColumn).data(kQueueJobStateRole).toInt() ==
+            static_cast<int>(MainWindow::UiJobState::completed);
+        if (!completed || !(option.state & QStyle::State_Selected)) {
+            QStyledItemDelegate::paint(painter, option, index);
+            return;
+        }
+
+        QStyleOptionViewItem item(option);
+        initStyleOption(&item, index);
+        painter->save();
+        painter->setClipRect(item.rect, Qt::IntersectClip);
+
+        // All cells use the same row-wide coordinates, including when the
+        // user resizes columns or scrolls horizontally. No per-cell gradients.
+        const auto *header = table_->horizontalHeader();
+        const qreal left = -header->offset();
+        const qreal width = std::max(1, header->length());
+        QLinearGradient gradient(left, 0, left + width, 0);
+        gradient.setColorAt(0.0, QColor("#2c163d"));
+        gradient.setColorAt(0.23, QColor("#2c163d"));
+        gradient.setColorAt(0.55, QColor("#204b32"));
+        gradient.setColorAt(1.0, QColor("#2c163d"));
+        painter->fillRect(item.rect, gradient);
+
+        // The queue stylesheet normally paints an opaque purple selection on
+        // top of item backgrounds. Draw only the standard checkbox and text
+        // here so it cannot cover the completed-row gradient.
+        const auto *style = table_->style();
+        if (item.features.testFlag(QStyleOptionViewItem::HasCheckIndicator)) {
+            QStyleOptionViewItem check(item);
+            check.rect = style->subElementRect(QStyle::SE_ItemViewItemCheckIndicator, &item, table_);
+            check.state &= ~(QStyle::State_On | QStyle::State_Off | QStyle::State_NoChange |
+                             QStyle::State_HasFocus);
+            switch (item.checkState) {
+            case Qt::Checked: check.state |= QStyle::State_On; break;
+            case Qt::PartiallyChecked: check.state |= QStyle::State_NoChange; break;
+            case Qt::Unchecked: check.state |= QStyle::State_Off; break;
+            }
+            style->drawPrimitive(QStyle::PE_IndicatorItemViewItemCheck, &check, painter, table_);
+        }
+
+        if (item.features.testFlag(QStyleOptionViewItem::HasDisplay)) {
+            const QRect text_rect =
+                style->subElementRect(QStyle::SE_ItemViewItemText, &item, table_).adjusted(3, 0, -3, 0);
+            painter->setFont(item.font);
+            painter->setPen(index.column() == kQueueStatusColumn
+                ? QColor("#91dfa6") : QColor("#f4f4f8"));
+            const QString text = QFontMetrics(item.font).elidedText(
+                item.text, item.textElideMode, std::max(0, text_rect.width()));
+            painter->drawText(text_rect, QStyle::visualAlignment(item.direction, item.displayAlignment), text);
+        }
+        painter->restore();
+    }
+
+private:
+    QTableWidget *table_;
+};
 
 QIcon fixed_color_icon_from_pixmap(const QPixmap &pixmap) {
     QIcon icon;
@@ -1529,6 +1604,7 @@ QLabel#PreviewTimeBadge {
 
     queue_table_ = new QTableWidget(queue_frame);
     queue_table_->setObjectName("QueueTable");
+    queue_table_->setItemDelegate(new QueueSelectionDelegate(queue_table_));
     queue_table_->setColumnCount(6);
     queue_table_->setHorizontalHeaderLabels(QStringList{
         "File",
@@ -5886,6 +5962,7 @@ void MainWindow::refresh_queue_table() {
         queue_table_->setItem(row, 1, make_item(queue_type_display_name(job), Qt::AlignCenter));
         auto *status_item = make_item(format_job_state_display_text(job), Qt::AlignCenter);
         status_item->setForeground(foreground_for_state(job.state));
+        status_item->setData(kQueueJobStateRole, static_cast<int>(job.state));
         status_item->setToolTip(job.last_status_message);
         queue_table_->setItem(row, 2, status_item);
         queue_table_->setItem(row, 3, make_item(display_text_or_fallback(job.efps_display, "--"), Qt::AlignCenter));
