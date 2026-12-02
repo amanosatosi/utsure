@@ -16,7 +16,9 @@ prefix_win="$(cygpath -m "$prefix")"
 # Build all Qt libraries with one version and the same UCRT64 compiler as Utsure.
 # The encoder and preview decoder use the separately pinned media stack; Qt
 # Multimedia only provides audio output and WAV notifications in this app.
-for module in qtbase qtsvg qtmultimedia; do
+# Qt Multimedia still compiles its built-in video shaders even with its FFmpeg
+# backend disabled. Install ShaderTools (including qsb) before Multimedia.
+for module in qtbase qtsvg qtshadertools qtmultimedia; do
   archive="${module}-everywhere-src-${version}.tar.xz"
   if [[ ! -f "${archives}/${archive}" ]]; then
     curl --fail --location --retry 3 --output "${archives}/${archive}.part" \
@@ -46,7 +48,7 @@ common=(
   -DQT_BUILD_EXAMPLES=OFF
   -DQT_BUILD_BENCHMARKS=OFF
 )
-for module in qtbase qtsvg qtmultimedia; do
+for module in qtbase qtsvg qtshadertools qtmultimedia; do
   extra=()
   if [[ "$module" == qtbase ]]; then
     extra+=("-DCMAKE_PREFIX_PATH=$(cygpath -m "${MSYSTEM_PREFIX:-/ucrt64}")")
@@ -54,6 +56,11 @@ for module in qtbase qtsvg qtmultimedia; do
     extra+=("-DCMAKE_PREFIX_PATH=${prefix_win};$(cygpath -m "${MSYSTEM_PREFIX:-/ucrt64}")" "-DQt6_DIR=${prefix_win}/lib/cmake/Qt6")
   fi
   if [[ "$module" == qtmultimedia ]]; then
+    # Fail clearly rather than entering Multimedia without its shader macros.
+    test -f "${prefix}/lib/cmake/Qt6ShaderTools/Qt6ShaderToolsConfig.cmake" || {
+      echo "Qt ShaderTools was not installed in the static Qt prefix." >&2
+      exit 1
+    }
     # No additional FFmpeg backend needed for QAudioSink and QSoundEffect.
     extra+=(-DFEATURE_ffmpeg=OFF -DFEATURE_native_windows_backend=ON)
   fi

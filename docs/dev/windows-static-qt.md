@@ -2,9 +2,11 @@
 
 Utsure remains a Qt Widgets app. This experiment links Qt Core, GUI, Widgets, SVG (build-time icon tool) and Multimedia statically from Qt 6.12.1 source, retaining the existing shared FFmpeg/Mangetsu/FFMS2 and other runtime dependencies. It is **not** an all-static or single-file portable package. Qt Multimedia uses its native Windows backend rather than building a second FFmpeg backend; Utsure's existing media processing continues to use its pinned FFmpeg stack. Interactive preview audio and notification playback must be verified on a real Windows desktop.
 
+Qt Shader Tools is built before Multimedia to supply its shader-baking CMake functions and `qsb` host tool. It does not introduce Qt Quick or QML.
+
 ## Build and relink
 
-Use the UCRT64 MSYS2 environment and the same dependency build steps and version pins in `.github/workflows/windows-msys2.yml`. The CI artifact named `utsure-static-qt-corresponding-source` in the same workflow run contains the three exact Qt source archives, their SHA-256 manifest, Utsure's source at the build commit, Qt CMake configuration caches, and the MSYS2 package list. For rebuilding with modified Qt, extract the supplied archives under `.deps/qt-static/source/{qtbase,qtsvg,qtmultimedia}` (strip the archive's top-level directory), modify the sources, and run the following from the Utsure source tree in UCRT64 Bash after preparing the dependencies:
+Use the UCRT64 MSYS2 environment and the same dependency build steps and version pins in `.github/workflows/windows-msys2.yml`. The CI artifact named `utsure-static-qt-corresponding-source` in the same workflow run contains the four exact Qt source archives (Qt Base, SVG, Shader Tools and Multimedia), their SHA-256 manifest, Utsure's source at the build commit, Qt CMake configuration caches, and the MSYS2 package list. For rebuilding with modified Qt, extract the supplied archives under `.deps/qt-static/source/{qtbase,qtsvg,qtshadertools,qtmultimedia}` (strip the archive's top-level directory), modify the sources, and run the following from the Utsure source tree in UCRT64 Bash after preparing the dependencies:
 
 ```sh
 export UTSURE_QT_VERSION=6.12.1
