@@ -10,7 +10,8 @@ source="${root}/source"
 archives="${root}/archives"
 artifact="${UTSURE_ARTIFACT_ROOT:-${project_root}/artifacts}/static-qt-source"
 jobs="${UTSURE_QT_BUILD_JOBS:-2}"
-mkdir -p "$source" "$archives" "$artifact"
+metadata="${root}/build-metadata"
+mkdir -p "$source" "$archives" "$artifact" "$metadata"
 prefix_win="$(cygpath -m "$prefix")"
 
 # Build all Qt libraries with one version and the same UCRT64 compiler as Utsure.
@@ -39,6 +40,25 @@ git -C "$project_root" archive --format=tar.gz --prefix=utsure/ HEAD > "$artifac
 pacman -Q > "$artifact/msys2-package-versions.txt"
 cp "$project_root/docs/dev/windows-static-qt.md" "$artifact/README.md"
 
+# Only reuse an exact CI cache hit. Local builds still configure and compile,
+# which is necessary when relinking against locally modified Qt sources.
+if [[ "${UTSURE_QT_CACHE_HIT:-false}" == "true" ]]; then
+  test -f "$metadata/complete" || { echo "Incomplete static Qt cache." >&2; exit 1; }
+  test "$(cat "$metadata/complete")" = "$version"
+  for module in Core Gui Widgets Svg ShaderTools Multimedia; do
+    test -f "$prefix/lib/cmake/Qt6${module}/Qt6${module}Config.cmake" || {
+      echo "Missing cached Qt module: $module" >&2
+      exit 1
+    }
+  done
+  for module in qtbase qtsvg qtshadertools qtmultimedia; do
+    cp "$metadata/${module}-CMakeCache.txt" "$artifact/"
+  done
+  echo "Reusing cached static Qt $version: $prefix_win"
+  exit 0
+fi
+
+rm -f "$metadata/complete"
 common=(
   -G Ninja
   -DCMAKE_BUILD_TYPE=Release
@@ -67,7 +87,9 @@ for module in qtbase qtsvg qtshadertools qtmultimedia; do
   cmake -S "${source}/${module}" -B "${root}/build-${module}" "${common[@]}" "${extra[@]}"
   cmake --build "${root}/build-${module}" --parallel "$jobs"
   cmake --install "${root}/build-${module}"
-  cp "${root}/build-${module}/CMakeCache.txt" "$artifact/${module}-CMakeCache.txt"
+  cp "${root}/build-${module}/CMakeCache.txt" "$metadata/${module}-CMakeCache.txt"
+  cp "$metadata/${module}-CMakeCache.txt" "$artifact/"
 done
 
+printf "%s\n" "$version" > "$metadata/complete"
 echo "Static Qt prefix: $prefix_win"

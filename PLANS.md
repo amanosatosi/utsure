@@ -4,7 +4,9 @@ This file is the living execution plan for the repository. Update it when a mile
 
 ## Current status
 
-- [ ] M58 Static Qt startup experiment: build Qt Widgets, Multimedia and SVG into the Windows executable, retain the existing shared media stack, verify native/offscreen launches and compare against the unmodified master on the same runner. Preserve corresponding Qt/application source and rebuild instructions. CI and client cold startup/audio validation pending. First CI attempt built Qt Base and SVG but failed configuring Multimedia because ShaderTools was missing; build and source artifact now include Qt Shader Tools before Multimedia.
+- [ ] M59 Cache the validated static Qt build and support Enter-to-next-job in the custom output text editor. Cache only the install prefix, source archives and build configuration records with an exact toolchain key; regenerate per-commit source artifacts. Enter advances one row, keeps focus and selects the next job's text; no wrap and no encoding action. Existing intentional multi-edit behavior stays unchanged. Windows CI and interactive verification pending.
+
+- [ ] M58 Static Qt startup experiment: build Qt Widgets, Multimedia and SVG into the Windows executable, retain the existing shared media stack, verify native/offscreen launches and compare against the unmodified master on the same runner. Preserve corresponding Qt/application source and rebuild instructions. Windows CI run 46964119465 passed all 132 tests, portable validation and paired startup profiling (warm readiness 132.80 ms shared / 99.04 ms static). Client cold startup and interactive audio validation pending. First CI attempt built Qt Base and SVG but failed configuring Multimedia because ShaderTools was missing; build and source artifact now include Qt Shader Tools before Multimedia.
 
 - [x] M57 Optimize startup and first import and publish the paired Windows benchmark. Client cold and ETW measurements remain open.
 

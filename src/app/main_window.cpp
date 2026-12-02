@@ -1630,7 +1630,8 @@ QLabel#PreviewTimeBadge {
     output_name_text_edit_->setPlaceholderText("Custom text, no brackets");
     output_name_text_edit_->setClearButtonEnabled(true);
     output_name_text_edit_->setToolTip(
-        "Used only for the generated default file name. Leave empty to omit the bracketed prefix."
+        "Used only for the generated default file name. Leave empty to omit the bracketed prefix. "
+        "Press Enter to edit the next queued file."
     );
     output_path_edit_ = new QLineEdit(output_frame);
     output_path_edit_->setPlaceholderText("Output path");
@@ -2040,6 +2041,32 @@ QLabel#PreviewTimeBadge {
         sync_selected_job_from_editor();
     };
     connect(output_name_text_edit_, &QLineEdit::textChanged, this, [bind_editor_change](const QString &) { bind_editor_change(); });
+    connect(output_name_text_edit_, &QLineEdit::returnPressed, this, [this]() {
+        // textChanged already commits edits, including intentional batch edits.
+        // Advance in visible queue order and collapse any multi-selection.
+        if (loading_selected_job_ || queue_run_active_ || queue_start_planning_active_ ||
+            !output_name_text_edit_->isEnabled() || !is_valid_job_index(selected_job_index_)) {
+            return;
+        }
+
+        const int next = selected_job_index_ + 1;
+        if (!is_valid_job_index(next) || next >= queue_table_->rowCount()) {
+            return;
+        }
+
+        {
+            const QSignalBlocker blocker(queue_table_);
+            queue_table_->setCurrentCell(next, 0, QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
+        }
+        select_job(next);
+        if (auto *item = queue_table_->item(next, 0); item != nullptr) {
+            queue_table_->scrollToItem(item);
+        }
+        if (output_name_text_edit_->isEnabled()) {
+            output_name_text_edit_->setFocus(Qt::OtherFocusReason);
+            output_name_text_edit_->selectAll();
+        }
+    });
     connect(output_path_edit_, &QLineEdit::textEdited, this, [this](const QString &) {
         if (!is_valid_job_index(selected_job_index_)) {
             return;

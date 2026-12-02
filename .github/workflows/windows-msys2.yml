@@ -128,11 +128,41 @@ jobs:
       - name: Build FFMS2
         run: ./scripts/ci/windows-msys2-build-ffms2.sh
 
-      - name: Build static Qt from pinned source
+      - name: Fingerprint static Qt toolchain
+        id: qt-toolchain
+        run: |
+          # Exact package versions, compiler and workspace path: the installed
+          # Qt CMake metadata may contain absolute paths from the source build.
+          fingerprint="$({ pacman -Q | LC_ALL=C sort; g++ --version; cmake --version; printf '%s\n' "$MSYSTEM" "$(cygpath -m "$PWD")" "$(cygpath -m "$MSYSTEM_PREFIX")"; } | sha256sum | cut -d ' ' -f 1)"
+          echo "fingerprint=$fingerprint" >> "$GITHUB_OUTPUT"
+
+      - name: Restore static Qt cache
+        id: qt-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            .deps/qt-static/prefix
+            .deps/qt-static/archives
+            .deps/qt-static/build-metadata
+          key: utsure-static-qt-v1-${{ runner.os }}-${{ runner.arch }}-${{ env.UTSURE_QT_VERSION }}-${{ steps.qt-toolchain.outputs.fingerprint }}-${{ hashFiles('scripts/ci/windows-msys2-build-static-qt.sh') }}
+
+      - name: Build static Qt from pinned source (or reuse cached install)
+        env:
+          UTSURE_QT_CACHE_HIT: ${{ steps.qt-cache.outputs.cache-hit }}
         run: |
           ./scripts/ci/windows-msys2-build-static-qt.sh
           echo "UTSURE_QT_PREFIX=$(cygpath -m "$PWD/.deps/qt-static/prefix")" >> "$GITHUB_ENV"
           echo "UTSURE_QT_SOURCE_ROOT=$(cygpath -m "$PWD/.deps/qt-static/source")" >> "$GITHUB_ENV"
+
+      - name: Save static Qt cache
+        if: steps.qt-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            .deps/qt-static/prefix
+            .deps/qt-static/archives
+            .deps/qt-static/build-metadata
+          key: ${{ steps.qt-cache.outputs.cache-primary-key }}
 
       - name: Upload corresponding static Qt and application source
         uses: actions/upload-artifact@v6
