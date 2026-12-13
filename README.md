@@ -40,10 +40,10 @@ The application identifies itself as version `4.0` in its window title, Qt appli
 Utsure v4.0 uses:
 
 - C++20 and Qt 6 Widgets for the desktop application.
-- A pinned Mangetsu FFmpeg 7.1-based build for the media pipeline.
+- A pinned Mangetsu-enabled FFmpeg 9.0 build for the media pipeline.
 - FFMS2 for preview indexing and frame access.
 - `libx264` and `libx265` for software video encoding.
-- Mangetsu `libassmod` for subtitle rendering.
+- Latest `mangetsu` branch of `libassmod` for subtitle rendering, fetched at build time. The portable bundle records its exact revision in `mangetsu-commit.txt`.
 - FontCollector for preparing fonts used by ASS subtitle scripts.
 
 The application is Windows-first. Linux and macOS builds are not release-validated yet, and hardware-accelerated encode/decode is not part of v4.0.

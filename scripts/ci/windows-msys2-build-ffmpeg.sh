@@ -10,7 +10,7 @@ ffmpeg_version="${UTSURE_FFMPEG_VERSION:-9.0}"
 ffmpeg_source_url="${UTSURE_FFMPEG_SOURCE_URL:-https://ffmpeg.org/releases/ffmpeg-${ffmpeg_version}.tar.xz}"
 ffmpeg_mangetsu_repo_url="${UTSURE_FFMPEG_MANGETSU_REPO_URL:-https://github.com/amanosatosi/FFmpeg.git}"
 ffmpeg_mangetsu_ref="${UTSURE_FFMPEG_MANGETSU_REF:-9.0}"
-ffmpeg_mangetsu_commit="${UTSURE_FFMPEG_MANGETSU_COMMIT:-4e70a291327ae7c0c93713a29e09ce14259c6e27}"
+ffmpeg_mangetsu_commit="${UTSURE_FFMPEG_MANGETSU_COMMIT:-4a1a02cf9489319871135710d4a8f98baf461608}"
 ffmpeg_archive_path="${UTSURE_FFMPEG_ARCHIVE_PATH:-${ffmpeg_root}/ffmpeg-${ffmpeg_version}.tar.xz}"
 ffmpeg_source_dir="${UTSURE_FFMPEG_SOURCE_DIR:-${ffmpeg_root}/src}"
 ffmpeg_build_dir="${UTSURE_FFMPEG_BUILD_DIR:-${ffmpeg_root}/build}"
@@ -24,7 +24,17 @@ if [[ "${ffmpeg_source_mode}" == "mangetsu" && "${ffmpeg_configure_flags_string}
 fi
 ffmpeg_source_identity="${ffmpeg_source_mode}:${ffmpeg_version}"
 if [[ "${ffmpeg_source_mode}" == "mangetsu" ]]; then
-  ffmpeg_source_identity="${ffmpeg_source_mode}:${ffmpeg_mangetsu_ref}:${ffmpeg_mangetsu_commit}"
+  revision_file="${third_party_root}/libassmod/resolved-commit.txt"
+  if [[ ! -s "${revision_file}" ]]; then
+    echo "Build latest Mangetsu before configuring FFmpeg." >&2
+    exit 1
+  fi
+  mangetsu_commit="$(cat "${revision_file}")"
+  if [[ ! "${mangetsu_commit}" =~ ^[0-9a-f]{40}$ ]]; then
+    echo "Invalid Mangetsu revision manifest." >&2
+    exit 1
+  fi
+  ffmpeg_source_identity="${ffmpeg_source_mode}:${ffmpeg_mangetsu_ref}:${ffmpeg_mangetsu_commit}:mangetsu:${mangetsu_commit}"
 fi
 ffmpeg_build_fingerprint="$(
   printf '%s\n%s\n%s\n%s\n' \
@@ -87,7 +97,10 @@ case "${ffmpeg_source_mode}" in
     ;;
   mangetsu)
     git clone --branch "${ffmpeg_mangetsu_ref}" "${ffmpeg_mangetsu_repo_url}" "${ffmpeg_source_dir}"
-    git -C "${ffmpeg_source_dir}" checkout --force "${ffmpeg_mangetsu_commit}"
+    if ! git -C "${ffmpeg_source_dir}" cat-file -e "${ffmpeg_mangetsu_commit}^{commit}" 2>/dev/null; then
+      git -C "${ffmpeg_source_dir}" fetch --no-tags origin "${ffmpeg_mangetsu_commit}"
+    fi
+    git -C "${ffmpeg_source_dir}" checkout --force --detach "${ffmpeg_mangetsu_commit}"
     resolved_commit="$(git -C "${ffmpeg_source_dir}" rev-parse HEAD)"
     if [[ "${resolved_commit}" != "${ffmpeg_mangetsu_commit}" ]]; then
       echo "Expected FFmpeg Mangetsu commit '${ffmpeg_mangetsu_commit}', got '${resolved_commit}'."

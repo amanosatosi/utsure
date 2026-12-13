@@ -508,7 +508,7 @@ void append_filter(std::string &chain, std::string filter) {
     if (!ass_help_result.succeeded() || !contains_all_mangetsu_options(ass_help_result.combined_output)) {
         return FfmpegFilterHardsubError{
             .message = "FFmpeg filter backend requested, but bundled FFmpeg does not support mangetsu_rgba/mangetsu_actor_colorcoding options.",
-            .actionable_hint = "Use the amanosatosi/FFmpeg 7.1 build at commit 6282c1941e3611ce43a4dcbe83a679c0323b8b13."
+            .actionable_hint = "Use the bundled Mangetsu-enabled FFmpeg 9.0 build at commit 4a1a02cf9489319871135710d4a8f98baf461608."
         };
     }
 

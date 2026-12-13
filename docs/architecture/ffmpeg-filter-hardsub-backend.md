@@ -22,9 +22,11 @@ The Mangetsu mode is pinned to:
 ```text
 Repo: https://github.com/amanosatosi/FFmpeg
 Branch: 9.0
-Commit: 4e70a291327ae7c0c93713a29e09ce14259c6e27
-Commit title: avfilter: port Mangetsu RGBA and blend renderer to FFmpeg 9
+Commit: 4a1a02cf9489319871135710d4a8f98baf461608
+Commit title: avfilter/subtitles: correct diagnostic newline escaping
 ```
+
+The renderer itself is not pinned: every Windows build fetches the current `mangetsu` branch HEAD. FFmpeg cache and build identity include the resolved renderer SHA. The portable bundle retains the native libass-compatible DLL filename and records its revision in `mangetsu-commit.txt`. CI compares style metadata pixels against equivalent inline tags through both external-file filters.
 
 The Mangetsu build enables FFmpeg's existing `ass` and `subtitles` filters with libassmod-backed Mangetsu options. It does not introduce new FFmpeg filter names.
 
