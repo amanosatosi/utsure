@@ -189,7 +189,10 @@ copy_ffmpeg_cli_tools() {
   done
 }
 
-windeployqt="$(find_windeployqt)"
+static_qt="${UTSURE_STATIC_QT:-OFF}"
+if [[ "${static_qt}" != "ON" ]]; then
+  windeployqt="$(find_windeployqt)"
+fi
 
 if [ ! -f "${app_executable}" ]; then
   echo "Portable packaging expected '${app_executable}' to exist."
@@ -207,11 +210,20 @@ cp "${project_root}/src/app/resources/fonts/Pyidaungsu-2.5.3_Regular.ttf" "${bun
 cp "${project_root}/src/app/resources/fonts/Pyidaungsu-2.5.3_Bold.ttf" "${bundle_dir}/fonts/"
 cp "${project_root}/third_party/licenses/Pyidaungsu-OFL-1.1.txt" "${bundle_dir}/licenses/"
 
-"${windeployqt}" --no-translations "${bundle_dir}/utsure.exe"
-
-if [ -f "${qt_plugin_root}/platforms/qoffscreen.dll" ]; then
-  mkdir -p "${bundle_dir}/platforms"
-  cp "${qt_plugin_root}/platforms/qoffscreen.dll" "${bundle_dir}/platforms/"
+if [[ "${static_qt}" == "ON" ]]; then
+  qt_source_root="${UTSURE_QT_SOURCE_ROOT:-${third_party_root}/qt-static/source}"
+  for license in LGPL-3.0-only GPL-3.0-only; do
+    cp "${qt_source_root}/qtbase/LICENSES/${license}.txt" "${bundle_dir}/licenses/Qt-${license}.txt"
+  done
+  cp "${project_root}/docs/dev/windows-static-qt.md" "${bundle_dir}/QT-STATIC-SOURCE-AND-REBUILD.md"
+  printf "%s\n" "${UTSURE_QT_VERSION:?Qt version required}" > "${bundle_dir}/qt-static-version.txt"
+  printf "%s\n" "${GITHUB_SHA:-$(git -C "${project_root}" rev-parse HEAD)}" > "${bundle_dir}/qt-static-app-commit.txt"
+else
+  "${windeployqt}" --no-translations "${bundle_dir}/utsure.exe"
+  if [ -f "${qt_plugin_root}/platforms/qoffscreen.dll" ]; then
+    mkdir -p "${bundle_dir}/platforms"
+    cp "${qt_plugin_root}/platforms/qoffscreen.dll" "${bundle_dir}/platforms/"
+  fi
 fi
 
 write_qt_runtime_manifest
@@ -309,6 +321,18 @@ done
     printf '%s\n' "${dependency_name}"
   done
 } | LC_ALL=C sort > "${non_qt_runtime_manifest}"
+
+if [[ "${static_qt}" == "ON" ]]; then
+  # A static build must not quietly acquire a shared Qt runtime from the MSYS2 prefix.
+  if find "${bundle_dir}" -type f -iname "Qt6*.dll" | grep -q .; then
+    echo "Static Qt package unexpectedly contains Qt DLLs." >&2
+    exit 1
+  fi
+  if list_imported_dll_names "${bundle_dir}/utsure.exe" | grep -Ei "^Qt6.*\\.dll$"; then
+    echo "Static Qt executable imports a Qt DLL." >&2
+    exit 1
+  fi
+fi
 
 strip_portable_debug_symbols
 

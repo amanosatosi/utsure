@@ -531,3 +531,9 @@ utsure_label_tests_matching("^utsure\\.app\\.encode_job_runner\\.lifecycle$" int
 utsure_label_tests_matching("^utsure\\.app\\.encode_job_runner\\.real_cancel_destroy$" integration media smoke)
 utsure_label_tests_matching("^utsure\\.app\\.encode_job_runner\\.parallel_smokes$" integration media smoke)
 utsure_label_tests_matching("^utsure\\.app\\.encode_job_runner\\.hevc_" integration media smoke)
+
+# Keep the existing offscreen test path available with a static Qt installation.
+if(WIN32 AND UTSURE_REQUIRE_STATIC_QT)
+    qt_import_plugins(utsure_app_ui_font_tests INCLUDE Qt6::QWindowsIntegrationPlugin Qt6::QOffscreenIntegrationPlugin)
+    qt_import_plugins(utsure_app_windows_taskbar_progress_tests INCLUDE Qt6::QWindowsIntegrationPlugin Qt6::QOffscreenIntegrationPlugin)
+endif()

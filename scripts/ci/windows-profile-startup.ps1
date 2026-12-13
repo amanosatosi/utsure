@@ -149,8 +149,16 @@ try {
     }
     Write-Progress -Activity 'Utsure startup benchmark' -Completed
     $environment['ExecutableSha256'] = (Get-FileHash -LiteralPath $executable).Hash
-    $environment['QtCoreSha256'] = (Get-FileHash -LiteralPath (Join-Path $portable 'Qt6Core.dll')).Hash
-    $environment['QtCoreVersion'] = (Get-Item -LiteralPath (Join-Path $portable 'Qt6Core.dll')).VersionInfo.FileVersion
+    $qtCore = Join-Path $portable 'Qt6Core.dll'
+    if (Test-Path -LiteralPath $qtCore) {
+        $environment['QtLinkage'] = 'shared'
+        $environment['QtCoreSha256'] = (Get-FileHash -LiteralPath $qtCore).Hash
+        $environment['QtCoreVersion'] = (Get-Item -LiteralPath $qtCore).VersionInfo.FileVersion
+    } else {
+        $environment['QtLinkage'] = 'static'
+        $environment['QtCoreSha256'] = $null
+        $environment['QtCoreVersion'] = (Get-Content -LiteralPath (Join-Path $portable 'qt-static-version.txt') -Raw).Trim()
+    }
     $environment | ConvertTo-Json | Set-Content (Join-Path $report 'environment.json')
     $samples | Export-Csv -NoTypeInformation (Join-Path $report 'samples.csv')
     $samples | Format-Table | Out-Host

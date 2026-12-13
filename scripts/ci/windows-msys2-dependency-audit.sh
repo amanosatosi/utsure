@@ -23,7 +23,7 @@ export PATH="${ffmpeg_prefix}/bin:${ffms2_prefix}/bin:${libassmod_prefix}/bin:${
 export PKG_CONFIG_PATH="${ffmpeg_pcdir}:${ffms2_pcdir}:${libassmod_pcdir}${PKG_CONFIG_PATH:+:${PKG_CONFIG_PATH}}"
 
 if [[ "${build_app}" == "ON" ]]; then
-  test -f "${msys2_prefix}/lib/cmake/Qt6/Qt6Config.cmake"
+  test -f "${UTSURE_QT_PREFIX:-${msys2_prefix}}/lib/cmake/Qt6/Qt6Config.cmake"
 fi
 
 ffmpeg_release_line="$(ffmpeg -version | head -n 1)"
