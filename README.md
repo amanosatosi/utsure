@@ -1,6 +1,6 @@
-# Utsure v1.0
+# Utsure v4.0
 
-Utsure is a Windows-first desktop video encoder for batch encoding and ASS/SSA hardsub workflows. Version 1.0 is the first release-ready milestone of the Qt 6 application and its reusable C++ media core.
+Utsure is a Windows-first desktop video encoder for batch encoding and ASS/SSA hardsub workflows. Version 4.0 continues the development of the Qt 6 application and its reusable C++ media core.
 
 ## Highlights
 
@@ -20,7 +20,7 @@ Utsure is a Windows-first desktop video encoder for batch encoding and ASS/SSA h
 
 ## Windows release
 
-The supported v1.0 release format is a portable Windows x64 `.zip` bundle. It includes `utsure.exe`, the Qt runtime, required media/subtitle libraries, the ASS font-collection helper, licenses, and dependency manifests.
+The supported v4.0 release format is a portable Windows x64 `.zip` bundle. It includes `utsure.exe`, the Qt runtime, required media/subtitle libraries, the ASS font-collection helper, licenses, and dependency manifests.
 
 To use it:
 
@@ -29,15 +29,15 @@ To use it:
 3. Run `utsure.exe`.
 4. Add source videos or folders, configure the selected jobs, choose output paths, and start the queue.
 
-Utsure v1.0 is portable rather than installed. It does not currently include an installer, code signing, automatic updates, or file associations.
+Utsure v4.0 is portable rather than installed. It does not currently include an installer, code signing, automatic updates, or file associations.
 
 ## Version identity
 
-The application identifies itself as version `1.0` in its window title, Qt application metadata, information dialog, startup/build diagnostics, and crash reports. CMake's top-level project version is the authoritative source for normal builds.
+The application identifies itself as version `4.0` in its window title, Qt application metadata, information dialog, startup/build diagnostics, and crash reports. CMake's top-level project version is the authoritative source for normal builds.
 
 ## Supported pipeline
 
-Utsure v1.0 uses:
+Utsure v4.0 uses:
 
 - C++20 and Qt 6 Widgets for the desktop application.
 - A pinned Mangetsu FFmpeg 7.1-based build for the media pipeline.
@@ -46,7 +46,7 @@ Utsure v1.0 uses:
 - Mangetsu `libassmod` for subtitle rendering.
 - FontCollector for preparing fonts used by ASS subtitle scripts.
 
-The application is Windows-first. Linux and macOS builds are not release-validated yet, and hardware-accelerated encode/decode is not part of v1.0.
+The application is Windows-first. Linux and macOS builds are not release-validated yet, and hardware-accelerated encode/decode is not part of v4.0.
 
 ## Building and validation
 
